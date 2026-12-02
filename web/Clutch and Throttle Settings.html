@@ -402,6 +402,9 @@
       <div class="card">
         <h3 id="arbTitle">Anti-Rollback <button class="info-btn" onclick="showInfo('Anti-Rollback (Hill Hold)','<p>Holds the bike on a hill by engaging the clutch when the wheel rolls backwards (negative RPM). Works per-preset — settings are saved with the current mode.</p><p><b>ON/OFF</b> is the master switch: OFF = ARB never works in this preset. Wheel RPM comes from the display (fast stream in gears marked in the display hill-hold mask, normal bike data otherwise); without RPM from the display ARB does nothing.</p><p><b>Kp:</b> instant reaction to roll-back speed. Higher = grabs harder the faster you roll back. Range 0–2.</p><p><b>Ki:</b> how fast holding force builds up while rolling back. Higher = reaches full hold sooner. Range 0–2.</p><p><b>Max Output:</b> ceiling of clutch engagement, %. Limits how hard ARB can grab. Range 0–100.</p><p><b>Clutch Threshold:</b> ARB is fully active when your clutch lever is below this %, and fades out above it. Range 0–100.</p><p><b>RPM Threshold:</b> integral starts building when RPM drops below this value (0 = any backward roll). Range −200–0.</p>')">i</button></h3>
         <button id="arbEnabledBtn" class="button-full" style="background:#888;">Anti-Rollback: OFF</button>
+        <!-- Живые обороты колеса: единственный способ без USB увидеть, идёт ли поток в ARB.
+             Класс .live, а не label/.slider-row — чтобы строка была видна и в простом режиме. -->
+        <div class="live">Bike RPM: <b id="arbLiveRpm">—</b><span id="arbLiveSign" style="display:none"> (no sign — firmware below 2.16.17)</span></div>
         <label>Kp — reaction to roll-back speed</label>
         <div class="slider-row">
           <input type="range" id="arb_kp" min="0" max="200" value="4">
@@ -622,9 +625,12 @@ const FW_NEW_LABELS_FROM = '2.16.13';
 // проверяет чип и метку сама; по USB проверок на плате нет.
 const FW_DEV  = !!window.FW_DEV;
 const FW_BASE = window.FW_BASE || '';
-// Стендовая плата DUAL (обе обвязки на одной XIAO, путь GEN1/GEN2 выбирается со страницы):
-// только dev, в релизы не входит — файл берётся вручную (firmware/DUAL_C3/…).
-if (FW_DEV) FW_BOARDS.DUAL_C3 = { hw: 'DUAL', chip: 'C3', title: 'Dual · XIAO ESP32-C3 (bench)', parts: 'GEN1 + GEN2 paths', file: 'DUAL_C3.bin' };
+// Плата DUAL — обе обвязки на одной XIAO, путь GEN1/GEN2 выбирается со страницы.
+// Собирается вручную и в релизы не входит (file: null): проверка обновлений и
+// «Download & Flash» для неё невозможны, прошивается только из файла. Раньше была
+// только в dev-копии — и обычная страница такую плату не опознавала вовсе,
+// то есть блокировала прошивку ("Cannot determine the connected board").
+FW_BOARDS.DUAL_C3 = { hw: 'DUAL', chip: 'C3', title: 'Dual · XIAO ESP32-C3', parts: 'GEN1 + GEN2 paths', file: null };
 
 function fwNormHw(hw) { return hw ? (FW_LEGACY_HW[hw] || hw) : null; }
 function fwBoardKey(hw, chip) {
@@ -1614,6 +1620,15 @@ function fwFillBoardSelect(sel) {
       const aggr = parseFloat(parts[10]) * 100;
       document.getElementById('trLiveRate').textContent = parseFloat(parts[8]).toFixed(0);
       document.getElementById('trLiveRpm').textContent  = rpm < 0 ? 'no link' : rpm;
+      // Поле 10 — модуль оборотов (-1 = нет линка), 15-е поле (прошивка 2.16.17+) —
+      // те же обороты со знаком: без него откат не отличить от движения вперёд.
+      const rpmSigned = parts.length > 14 ? parseInt(parts[14]) : rpm;
+      document.getElementById('arbLiveRpm').textContent =
+        rpm < 0 ? 'no link' : (rpmSigned > 0 ? '+' + rpmSigned : rpmSigned);
+      document.getElementById('arbLiveRpm').style.color =
+        rpm < 0 ? '' : (rpmSigned < 0 ? '#e53935' : '');
+      document.getElementById('arbLiveSign').style.display =
+        (rpm >= 0 && parts.length <= 14) ? '' : 'none';
       document.getElementById('trAggrBar').value = aggr;
       document.getElementById('trAggrVal').textContent = aggr.toFixed(0);
     }
@@ -1733,8 +1748,12 @@ function fwFillBoardSelect(sel) {
       : NOT_REPORTED;
     document.getElementById('devFw').textContent = version || NOT_REPORTED;
     document.getElementById('deviceCard').style.display = 'block';
+    // Плата без публикуемого образа (DUAL): с сайта брать нечего — остаётся файл.
+    const noRelease = !!target && !target.file;
+    if (noRelease && !hint) hint = 'This board is built by hand: there is no firmware on the site, flash from file below.';
     document.getElementById('otaCheckStatus').textContent = flashBlocked || hint;
-    document.querySelectorAll('#otaCheckBtn, #otaDownloadFlashBtn, #otaFileFlashBtn').forEach(b => { b.disabled = !!flashBlocked; });
+    document.getElementById('otaFileFlashBtn').disabled = !!flashBlocked;
+    document.querySelectorAll('#otaCheckBtn, #otaDownloadFlashBtn').forEach(b => { b.disabled = !!flashBlocked || noRelease; });
     if (target) document.getElementById('usbBoardSel').value = detectedBoard;   // подсказка для USB
   }
 
@@ -1805,6 +1824,7 @@ function fwFillBoardSelect(sel) {
   function fwReleasePath(board, selected) {
     const target = FW_BOARDS[board];
     if (!target) throw new Error('Unknown board');
+    if (!target.file) throw new Error(`${target.title} firmware is not published on the site — flash from file`);
     if (!selected) throw new Error('Select a firmware version first');
     if (selected === 'latest') return FW_BASE + target.file;
     return FW_BASE + 'firmware/v' + selected + '/' + target.file;
