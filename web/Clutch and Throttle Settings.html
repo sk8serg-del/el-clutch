@@ -639,9 +639,11 @@ function fwBoardKey(hw, chip) {
 }
 function fwBoardsForChip(chip) { return Object.keys(FW_BOARDS).filter(k => FW_BOARDS[k].chip === chip); }
 
-// Строка версии прошивки: "2.15.0-S3" → чип
+// Строка версии прошивки: "2.15.0-S3" → чип. За чипом может стоять суффикс
+// тестовой сборки ("2.16.17-C3-RT" — полевой тест, "-BT" — стенд), поэтому конец
+// строки не требуется: иначе чип не определялся и плата считалась неопознанной.
 function fwChipFromVersion(version) {
-  const m = /-([CS]3)$/.exec((version || '').trim());
+  const m = /-([CS]3)(?:-|$)/.exec((version || '').trim());
   return m ? m[1] : null;
 }
 
@@ -1731,7 +1733,9 @@ function fwFillBoardSelect(sel) {
     flashBlocked = null;
     let hint = '';
     if (!label || !chip) {
-      flashBlocked = 'This firmware does not report its board. Update over USB with the Flash Tool.';
+      // Что именно не разобрали — видно сразу: иначе причина ищется только по исходнику
+      flashBlocked = `This firmware does not report its board (label ${label || '—'}, version ` +
+                     `${version || '—'}). Update over USB with the Flash Tool.`;
     } else if (!target) {
       flashBlocked = `${label} firmware on ESP32-${chip} is not a supported combination, updates are blocked.`;
     } else if (!fwBleAccepts(target.hw, label, fwDeviceVersion(version))) {
