@@ -407,7 +407,8 @@
         <div class="live">Bike RPM: <b id="arbLiveRpm">—</b><span id="arbLiveSign" style="display:none"> (no sign — firmware below 2.16.17)</span><!--
           Здоровье потока (прошивка 2.16.18+): частота кадров источника и сколько раз
           удержание снималось по таймауту. После поездки видно, рвался ли поток вообще. -->
-          <span id="arbLiveHealth" style="display:none"> · <b id="arbLiveRate">—</b> fps · drops <b id="arbLiveDrops">0</b><span id="arbLiveTotal"></span></span></div>
+          <span id="arbLiveHealth" style="display:none"> · <b id="arbLiveRate">—</b> fps</span></div>
+        <div class="live" id="arbLiveStream" style="display:none; color:#888;">stream: <b id="arbLiveTotal">0</b> frames · lost <b id="arbLiveLost">0</b> · worst gap <b id="arbLiveGap">0</b> ms · hold dropped <b id="arbLiveDrops">0</b></div>
         <label>Kp — reaction to roll-back speed</label>
         <div class="slider-row">
           <input type="range" id="arb_kp" min="0" max="200" value="4">
@@ -1634,20 +1635,35 @@ function fwFillBoardSelect(sel) {
         rpm < 0 ? '' : (rpmSigned < 0 ? '#e53935' : '');
       document.getElementById('arbLiveSign').style.display =
         (rpm >= 0 && parts.length <= 14) ? '' : 'none';
-      // 16-17-е поля (2.16.18+): срывы удержания по таймауту и частота кадров источника
+      // Здоровье потока, кормящего ARB. 16-17-е поля (2.16.18+): срывы удержания
+      // по таймауту и частота кадров. 18-е (2.16.19+): всего кадров с загрузки.
+      // 19-20-е (2.16.20+): пропуски по номеру кадра и худшая пауза, мс.
+      // Срыв и пропуск — разное: срыв считает только паузы длиннее окна свежести.
       const health = document.getElementById('arbLiveHealth');
+      const stream = document.getElementById('arbLiveStream');
       if (parts.length > 16) {
-        const drops = parseInt(parts[15]), rate = parseInt(parts[16]);
-        document.getElementById('arbLiveRate').textContent  = rate;
+        const drops = parseInt(parts[15]);
+        document.getElementById('arbLiveRate').textContent  = parseInt(parts[16]);
         document.getElementById('arbLiveDrops').textContent = drops;
         document.getElementById('arbLiveDrops').style.color = drops > 0 ? '#e53935' : '';
-        // 18-е поле (2.16.19+): всего кадров с загрузки — срывы видны как доля
-        const total = parts.length > 17 ? parseInt(parts[17]) : NaN;
-        document.getElementById('arbLiveTotal').textContent =
-          isNaN(total) ? '' : ' of ' + total.toLocaleString('en-US').replace(/,/g, ' ');
         health.style.display = '';
+        if (parts.length > 19) {
+          const group = n => n.toLocaleString('en-US').replace(/,/g, ' ');
+          const lost = parseInt(parts[18]), gap = parseInt(parts[19]);
+          document.getElementById('arbLiveTotal').textContent = group(parseInt(parts[17]));
+          document.getElementById('arbLiveLost').textContent  = group(lost);
+          document.getElementById('arbLiveLost').style.color  = lost > 0 ? '#e67e22' : '';
+          document.getElementById('arbLiveGap').textContent   = gap;
+          // Жёлтым — пауза больше трёх кадров, красным — больше окна свежести
+          document.getElementById('arbLiveGap').style.color =
+            gap >= 800 ? '#e53935' : (gap >= 600 ? '#e67e22' : '');
+          stream.style.display = '';
+        } else {
+          stream.style.display = 'none';
+        }
       } else {
         health.style.display = 'none';
+        stream.style.display = 'none';
       }
       document.getElementById('trAggrBar').value = aggr;
       document.getElementById('trAggrVal').textContent = aggr.toFixed(0);
