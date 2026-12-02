@@ -404,7 +404,10 @@
         <button id="arbEnabledBtn" class="button-full" style="background:#888;">Anti-Rollback: OFF</button>
         <!-- Живые обороты колеса: единственный способ без USB увидеть, идёт ли поток в ARB.
              Класс .live, а не label/.slider-row — чтобы строка была видна и в простом режиме. -->
-        <div class="live">Bike RPM: <b id="arbLiveRpm">—</b><span id="arbLiveSign" style="display:none"> (no sign — firmware below 2.16.17)</span></div>
+        <div class="live">Bike RPM: <b id="arbLiveRpm">—</b><span id="arbLiveSign" style="display:none"> (no sign — firmware below 2.16.17)</span><!--
+          Здоровье потока (прошивка 2.16.18+): частота кадров источника и сколько раз
+          удержание снималось по таймауту. После поездки видно, рвался ли поток вообще. -->
+          <span id="arbLiveHealth" style="display:none"> · <b id="arbLiveRate">—</b> fps · drops <b id="arbLiveDrops">0</b></span></div>
         <label>Kp — reaction to roll-back speed</label>
         <div class="slider-row">
           <input type="range" id="arb_kp" min="0" max="200" value="4">
@@ -1631,6 +1634,17 @@ function fwFillBoardSelect(sel) {
         rpm < 0 ? '' : (rpmSigned < 0 ? '#e53935' : '');
       document.getElementById('arbLiveSign').style.display =
         (rpm >= 0 && parts.length <= 14) ? '' : 'none';
+      // 16-17-е поля (2.16.18+): срывы удержания по таймауту и частота кадров источника
+      const health = document.getElementById('arbLiveHealth');
+      if (parts.length > 16) {
+        const drops = parseInt(parts[15]), rate = parseInt(parts[16]);
+        document.getElementById('arbLiveRate').textContent  = rate;
+        document.getElementById('arbLiveDrops').textContent = drops;
+        document.getElementById('arbLiveDrops').style.color = drops > 0 ? '#e53935' : '';
+        health.style.display = '';
+      } else {
+        health.style.display = 'none';
+      }
       document.getElementById('trAggrBar').value = aggr;
       document.getElementById('trAggrVal').textContent = aggr.toFixed(0);
     }
