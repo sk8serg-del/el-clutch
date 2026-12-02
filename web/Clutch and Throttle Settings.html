@@ -407,7 +407,7 @@
         <div class="live">Bike RPM: <b id="arbLiveRpm">—</b><span id="arbLiveSign" style="display:none"> (no sign — firmware below 2.16.17)</span><!--
           Здоровье потока (прошивка 2.16.18+): частота кадров источника и сколько раз
           удержание снималось по таймауту. После поездки видно, рвался ли поток вообще. -->
-          <span id="arbLiveHealth" style="display:none"> · <b id="arbLiveRate">—</b> fps · drops <b id="arbLiveDrops">0</b></span></div>
+          <span id="arbLiveHealth" style="display:none"> · <b id="arbLiveRate">—</b> fps · drops <b id="arbLiveDrops">0</b><span id="arbLiveTotal"></span></span></div>
         <label>Kp — reaction to roll-back speed</label>
         <div class="slider-row">
           <input type="range" id="arb_kp" min="0" max="200" value="4">
@@ -1641,6 +1641,10 @@ function fwFillBoardSelect(sel) {
         document.getElementById('arbLiveRate').textContent  = rate;
         document.getElementById('arbLiveDrops').textContent = drops;
         document.getElementById('arbLiveDrops').style.color = drops > 0 ? '#e53935' : '';
+        // 18-е поле (2.16.19+): всего кадров с загрузки — срывы видны как доля
+        const total = parts.length > 17 ? parseInt(parts[17]) : NaN;
+        document.getElementById('arbLiveTotal').textContent =
+          isNaN(total) ? '' : ' of ' + total.toLocaleString('en-US').replace(/,/g, ' ');
         health.style.display = '';
       } else {
         health.style.display = 'none';
