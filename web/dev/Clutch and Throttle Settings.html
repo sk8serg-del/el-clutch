@@ -405,7 +405,7 @@
         <button id="arbEnabledBtn" class="button-full" style="background:#888;">Anti-Rollback: OFF</button>
         <!-- Живые обороты колеса: единственный способ без USB увидеть, идёт ли поток в ARB.
              Класс .live, а не label/.slider-row — чтобы строка была видна и в простом режиме. -->
-        <div class="live">Bike RPM: <b id="arbLiveRpm">—</b></div>
+        <div class="live">Bike RPM: <b id="arbLiveRpm">—</b><span id="arbLiveSign" style="display:none"> (no sign — firmware below 2.16.17)</span></div>
         <label>Kp — reaction to roll-back speed</label>
         <div class="slider-row">
           <input type="range" id="arb_kp" min="0" max="200" value="4">
@@ -1618,7 +1618,15 @@ function fwFillBoardSelect(sel) {
       const aggr = parseFloat(parts[10]) * 100;
       document.getElementById('trLiveRate').textContent = parseFloat(parts[8]).toFixed(0);
       document.getElementById('trLiveRpm').textContent  = rpm < 0 ? 'no link' : rpm;
-      document.getElementById('arbLiveRpm').textContent = rpm < 0 ? 'no link' : rpm;
+      // Поле 10 — модуль оборотов (-1 = нет линка), 15-е поле (прошивка 2.16.17+) —
+      // те же обороты со знаком: без него откат не отличить от движения вперёд.
+      const rpmSigned = parts.length > 14 ? parseInt(parts[14]) : rpm;
+      document.getElementById('arbLiveRpm').textContent =
+        rpm < 0 ? 'no link' : (rpmSigned > 0 ? '+' + rpmSigned : rpmSigned);
+      document.getElementById('arbLiveRpm').style.color =
+        rpm < 0 ? '' : (rpmSigned < 0 ? '#e53935' : '');
+      document.getElementById('arbLiveSign').style.display =
+        (rpm >= 0 && parts.length <= 14) ? '' : 'none';
       document.getElementById('trAggrBar').value = aggr;
       document.getElementById('trAggrVal').textContent = aggr.toFixed(0);
     }
@@ -2905,7 +2913,7 @@ requestAnimationFrame(tick);
   };
 })();
 </script>
-<p style="text-align:center; font-size:12px; color:#888; margin:16px 0;">dev build 2026-12-02 10:11</p>
+<p style="text-align:center; font-size:12px; color:#888; margin:16px 0;">dev build 2026-12-02 10:17</p>
 </body><div style="position:fixed; inset:0; border:4px solid #e53935; pointer-events:none; z-index:2147483647;"></div>
 <div style="position:fixed; top:0; left:50%; transform:translateX(-50%); background:#e53935; color:#fff; font:bold 11px/1 Arial,sans-serif; letter-spacing:1px; padding:3px 10px 4px; border-radius:0 0 6px 6px; pointer-events:none; z-index:2147483647;">DEV</div>
 
