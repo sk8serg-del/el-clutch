@@ -409,7 +409,7 @@
           Здоровье потока (прошивка 2.16.18+): частота кадров источника и сколько раз
           удержание снималось по таймауту. После поездки видно, рвался ли поток вообще. -->
           <span id="arbLiveHealth" style="display:none"> · <b id="arbLiveRate">—</b> fps</span></div>
-        <div class="live" id="arbLiveStream" style="display:none; color:#888;">stream: <b id="arbLiveTotal">0</b> frames · lost <b id="arbLiveLost">0</b> · worst gap <b id="arbLiveGap">0</b> ms · hold dropped <b id="arbLiveDrops">0</b></div>
+        <div class="live" id="arbLiveStream" style="display:none; color:#888;">stream: <b id="arbLiveTotal">0</b> frames · lost <b id="arbLiveLost">0</b> · worst gap <b id="arbLiveGap">0</b> ms · hold dropped <b id="arbLiveDrops">0</b><span id="arbLiveLostWrap" style="display:none"> (<b id="arbLiveByStream">0</b> by stream)</span></div>
         <label>Kp — reaction to roll-back speed</label>
         <div class="slider-row">
           <input type="range" id="arb_kp" min="0" max="200" value="4">
@@ -1646,7 +1646,17 @@ function fwFillBoardSelect(sel) {
         const drops = parseInt(parts[15]);
         document.getElementById('arbLiveRate').textContent  = parseInt(parts[16]);
         document.getElementById('arbLiveDrops').textContent = drops;
-        document.getElementById('arbLiveDrops').style.color = drops > 0 ? '#e53935' : '';
+        // 21-е поле (2.16.21+): сколько срывов из-за пропажи потока. Остальные —
+        // штатный выход байка из зоны удержания (обороты выше 500, нейтраль),
+        // поэтому красным теперь только то, что действительно про связь.
+        const byStream = parts.length > 20 ? parseInt(parts[20]) : NaN;
+        document.getElementById('arbLiveDrops').style.color =
+          isNaN(byStream) ? (drops > 0 ? '#e53935' : '') : '';
+        document.getElementById('arbLiveLostWrap').style.display = isNaN(byStream) ? 'none' : '';
+        if (!isNaN(byStream)) {
+          document.getElementById('arbLiveByStream').textContent = byStream;
+          document.getElementById('arbLiveByStream').style.color = byStream > 0 ? '#e53935' : '';
+        }
         health.style.display = '';
         if (parts.length > 19) {
           const group = n => n.toLocaleString('en-US').replace(/,/g, ' ');
@@ -2959,7 +2969,7 @@ requestAnimationFrame(tick);
   };
 })();
 </script>
-<p style="text-align:center; font-size:12px; color:#888; margin:16px 0;">dev build 2026-12-02 14:30</p>
+<p style="text-align:center; font-size:12px; color:#888; margin:16px 0;">dev build 2026-12-02 14:54</p>
 </body><div style="position:fixed; inset:0; border:4px solid #e53935; pointer-events:none; z-index:2147483647;"></div>
 <div style="position:fixed; top:0; left:50%; transform:translateX(-50%); background:#e53935; color:#fff; font:bold 11px/1 Arial,sans-serif; letter-spacing:1px; padding:3px 10px 4px; border-radius:0 0 6px 6px; pointer-events:none; z-index:2147483647;">DEV</div>
 
