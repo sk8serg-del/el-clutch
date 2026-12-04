@@ -408,6 +408,9 @@
           Здоровье потока (прошивка 2.16.18+): частота кадров источника и сколько раз
           удержание снималось по таймауту. После поездки видно, рвался ли поток вообще. -->
           <span id="arbLiveHealth" style="display:none"> · <b id="arbLiveRate">—</b> fps</span></div>
+        <!-- В каком режиме сейчас ARB. В крабе (режим «пешком») противооткат
+             отключён: колесо держит мотор. Поле 22 (прошивка 2.16.22+). -->
+        <div class="live" id="arbModeLine" style="display:none">Anti-Rollback: <b id="arbModeState">—</b></div>
         <div class="live" id="arbLiveStream" style="display:none; color:#888;">stream: <b id="arbLiveTotal">0</b> frames · lost <b id="arbLiveLost">0</b> · worst gap <b id="arbLiveGap">0</b> ms · hold dropped <b id="arbLiveDrops">0</b><span id="arbLiveLostWrap" style="display:none"> (<b id="arbLiveByStream">0</b> by stream)</span></div>
         <label>Kp — reaction to roll-back speed</label>
         <div class="slider-row">
@@ -1635,6 +1638,26 @@ function fwFillBoardSelect(sel) {
         rpm < 0 ? '' : (rpmSigned < 0 ? '#e53935' : '');
       document.getElementById('arbLiveSign').style.display =
         (rpm >= 0 && parts.length <= 14) ? '' : 'none';
+      // Поле 22 (2.16.22+) — краб: 0 нет, 8 назад, 12 вперёд, 255 неизвестно.
+      // В крабе ARB отключён (мотор держит колесо сам) — показываем это явно.
+      const modeLine = document.getElementById('arbModeLine');
+      if (parts.length > 21) {
+        const crab = parseInt(parts[21]);
+        const st = document.getElementById('arbModeState');
+        if (crab === 8 || crab === 12) {
+          st.textContent = 'отключён — краб ' + (crab === 8 ? 'назад' : 'вперёд');
+          st.style.color = '#e67e22';
+        } else if (rpm < 0) {
+          st.textContent = 'нет связи с байком';
+          st.style.color = '';
+        } else {
+          st.textContent = 'активен в этом режиме';
+          st.style.color = '#24af24';
+        }
+        modeLine.style.display = '';
+      } else {
+        modeLine.style.display = 'none';
+      }
       // Здоровье потока, кормящего ARB. 16-17-е поля (2.16.18+): срывы удержания
       // по таймауту и частота кадров. 18-е (2.16.19+): всего кадров с загрузки.
       // 19-20-е (2.16.20+): пропуски по номеру кадра и худшая пауза, мс.
