@@ -880,6 +880,7 @@ function fwFillBoardSelect(sel) {
   let charEnwLocked = null, enwLocked = false;
   let charArbEnabled = null, arbEnabled = false;
   let currentMode = 0;
+  let bikeLinkLive = false;  // есть ли сейчас живой линк с байком (поле 10 >= 0)
   let gearPreset = 0;  // пресет привязанный к текущей передаче (двигается только от GEAR: уведомлений)
 
   // ── Вспомогательные ──
@@ -955,7 +956,10 @@ function fwFillBoardSelect(sel) {
     document.querySelectorAll('.mode-btn').forEach(btn => {
       const m = parseInt(btn.dataset.mode);
       btn.classList.toggle('active-mode', m === currentMode);
-      btn.classList.toggle('enw-gear',    m === gearPreset && enwLocked);
+      // Красная рамка вокруг ТЕКУЩЕГО режима байка — как на дисплее. В дисплейном
+      // режиме её держит enwLocked, в релейном — живой линк с байком (bikeLinkLive):
+      // там пресет следует за режимом байка сам (gearPreset через charActiveMode).
+      btn.classList.toggle('enw-gear',    m === gearPreset && (enwLocked || bikeLinkLive));
     });
   }
 
@@ -1626,6 +1630,10 @@ function fwFillBoardSelect(sel) {
     // Отклик газа (9–11-й элементы, прошивка 2.11.0+): скорость ручки, обороты колеса, кривая
     if (parts.length > 10) {
       const rpm  = parseInt(parts[9]);
+      // Живой линк с байком: поле 10 == -1 значит связи нет. По нему рисуем
+      // красную рамку текущего режима в релейном режиме; обновляем только на смене.
+      const live = rpm >= 0;
+      if (live !== bikeLinkLive) { bikeLinkLive = live; updateModeButtons(currentMode); }
       const aggr = parseFloat(parts[10]) * 100;
       document.getElementById('trLiveRate').textContent = parseFloat(parts[8]).toFixed(0);
       document.getElementById('trLiveRpm').textContent  = rpm < 0 ? 'no link' : rpm;
