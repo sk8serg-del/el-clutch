@@ -1643,9 +1643,14 @@ function fwFillBoardSelect(sel) {
       const modeLine = document.getElementById('arbModeLine');
       if (parts.length > 21) {
         const crab = parseInt(parts[21]);
+        // Поле 23 (2.16.23+) — галочка ARB в телефоне для текущего режима (1/0).
+        const phoneOk = parts.length > 22 ? parseInt(parts[22]) : 1;
         const st = document.getElementById('arbModeState');
         if (crab === 8 || crab === 12) {
           st.textContent = 'отключён — краб ' + (crab === 8 ? 'назад' : 'вперёд');
+          st.style.color = '#e67e22';
+        } else if (phoneOk === 0) {
+          st.textContent = 'отключён в телефоне (для этого режима)';
           st.style.color = '#e67e22';
         } else if (rpm < 0) {
           st.textContent = 'нет связи с байком';
